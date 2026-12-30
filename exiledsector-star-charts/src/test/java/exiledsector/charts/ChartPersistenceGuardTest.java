@@ -54,6 +54,7 @@ class ChartPersistenceGuardTest {
             CampaignTerrainPlugin.class, Buff.class, IntelInfoPlugin.class, AbilityPlugin.class, Industry.class, FleetEventListener.class);
     private static final List<Class<?>> SECTOR_DATA_RECORDS = List.of(ChartRun.class, AtlasState.class);
     private static final Map<String, String> NEVER_SAVED = Map.of(
+            "exiledsector.charts.atlas.AtlasWarmup", "added as a transient sector script",
             "exiledsector.charts.run.ChartRunScript", "added as a transient sector script",
             "exiledsector.charts.run.ChartContentListener", "registered as a transient listener",
             "exiledsector.charts.run.ChartTransverseJumpAbility", "swapped back to the vanilla ability before every save",

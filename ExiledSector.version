@@ -5,8 +5,8 @@
     {
         "major":0,
         "minor":15,
-        "patch":"8-RC0"
+        "patch":"8-RC1"
     },
-    "directDownloadURL":"https://github.com/mordzerat/ExiledSector/releases/download/0.15.8-RC0/ExiledSector.zip",
+    "directDownloadURL":"https://github.com/mordzerat/ExiledSector/releases/download/0.15.8-RC1/ExiledSector.zip",
     "changelogURL":"https://raw.githubusercontent.com/mordzerat/ExiledSector/main/CHANGELOG.md"
 }

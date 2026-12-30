@@ -6,7 +6,7 @@
 <a href="https://trilink.wispborne.com/open.html?mod=%7B%22url%22%3A%22https%3A%2F%2Fraw.githubusercontent.com%2Fmordzerat%2FExiledSector%2Fmain%2FExiledSector.version%22%2C%22id%22%3A%22exiledSector%22%2C%22version%22%3A%220.1.0%22%7D&dep=%7B%22url%22%3A%22https%3A%2F%2Fraw.githubusercontent.com%2FLazyWizard%2Flazylib%2Fmaster%2Fmod%2Flazylib.version%22%2C%22id%22%3A%22lw_lazylib%22%2C%22version%22%3A%223.0.0%22%7D&dep=%7B%22url%22%3A%22https%3A%2F%2Fraw.githubusercontent.com%2FMagicLibStarsector%2FMagicLib%2Fmaster%2Fmagiclib.version%22%2C%22id%22%3A%22MagicLib%22%2C%22version%22%3A%221.5.6%22%7D&dep=%7B%22url%22%3A%22https%3A%2F%2Fraw.githubusercontent.com%2FLukas22041%2FLunaLib%2Fmain%2FLunaLib.version%22%2C%22id%22%3A%22lunalib%22%2C%22version%22%3A%222.0.5%22%7D"><img src="https://trilink.wispborne.com/badges/install-badge.svg" alt="Install with TriOS"></a>
 </p>
 
-<p align="center"><b><a href="https://github.com/mordzerat/ExiledSector/releases/download/0.15.8-RC0/ExiledSector.zip">Manual download</a></b> | <a href="https://github.com/mordzerat/ExiledSector">Source & Changelog (GitHub)</a></p>
+<p align="center"><b><a href="https://github.com/mordzerat/ExiledSector/releases/download/0.15.8-RC1/ExiledSector.zip">Manual download</a></b> | <a href="https://github.com/mordzerat/ExiledSector">Source & Changelog (GitHub)</a></p>
 
 [Roadmap](docs/plans/roadmap.md) · [Mechanics guide](docs/docs.md) · [Repository map](REPO_MAP.md) · [Contributing](AGENTS.md)
 
@@ -213,12 +213,12 @@ These performance upgrades are optional.
 
 | Mod | What it does |
 | --- | --- |
-| [xCORE](https://github.com/mordzerat/xCORE) | Spreads ship and fighter AI and automatic weapon targeting across CPU cores for smoother large battles. |
+| [xCORE 1.1.0](https://github.com/mordzerat/xCORE/releases/tag/v1.1.0) | Runs ship and fighter AI across CPU cores and provides shared background workers for Exiled Sector. |
 | [Mikohime](https://github.com/GaiusCassiusL/Starsector_Mikohime-Unofficial-Java28-Configurator) | Runs Starsector on Java 28 with tuned settings. |
 | [Fast Rendering (FR)](https://github.com/cyrrp/starsector-render) | Speeds up rendering, which xCORE leaves unchanged. |
 | [VRAM Optimizer](https://github.com/DeCEll-1/VramOptimizer) | Reduces graphics memory use, especially with many mods installed. |
 
-With xCORE Jobs API 1, Exiled Sector can prepare Atlas terrain, lanes, borders, abyss shading and scenery in the background. It can also plan slipstream routes and search large stashes on workers. The game handles these tasks locally when xCORE is absent, busy, disabled or missing the Jobs API. The original xCORE 1.0.0 release lacks this API.
+With xCORE 1.1.0 enabled, Exiled Sector uses [Jobs API 1](https://github.com/mordzerat/xCORE/blob/v1.1.0/docs/JOBS.md) to prepare Atlas terrain, lanes, borders, abyss shading and scenery in the background. Workers also plan slipstream routes and search stashes with 256 or more rows. Exiled Sector handles these tasks locally if xCORE is absent, disabled, busy or too old to support the API.
 
 ## Compatibility
 

@@ -1,5 +1,11 @@
 # Exiled Sector Changelog
 
+Version 0.15.8-RC1 (2026-12-30)
+
+- Added optional [xCORE 1.1.0](https://github.com/mordzerat/xCORE/releases/tag/v1.1.0) support for Starsector 0.98.5a-RC10.
+- Background workers can prepare Atlas terrain, lanes, borders, abyss shading and decorations, plan slipstream routes and search stashes with at least 256 rows.
+- Exiled Sector still works without xCORE. If workers are unavailable, the game handles these calculations locally.
+
 Version 0.15.8-RC0 (2026-12-30)
 
 - Added a Mobile Gateway for Star Charts up to tier 5. Place or move it beside your fleet in a star system without a colony or blueprint. Each placement costs credits, fuel and supplies.
