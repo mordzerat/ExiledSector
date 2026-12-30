@@ -218,6 +218,8 @@ These performance upgrades are optional.
 | [Fast Rendering (FR)](https://github.com/cyrrp/starsector-render) | Speeds up rendering, which xCORE leaves unchanged. |
 | [VRAM Optimizer](https://github.com/DeCEll-1/VramOptimizer) | Reduces graphics memory use, especially with many mods installed. |
 
+With xCORE Jobs API 1, Exiled Sector can prepare Atlas terrain, lanes, borders, abyss shading and scenery in the background. It can also plan slipstream routes and search large stashes on workers. The game handles these tasks locally when xCORE is absent, busy, disabled or missing the Jobs API. The original xCORE 1.0.0 release lacks this API.
+
 ## Compatibility
 
 > [!WARNING]

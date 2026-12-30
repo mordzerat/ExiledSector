@@ -10,12 +10,14 @@ import exiledsector.charts.atlas.AtlasNode;
 import exiledsector.charts.atlas.AtlasRegion;
 import exiledsector.charts.atlas.TerritoryFactions;
 import exiledsector.charts.content.ChartFactions;
+import exiledsector.compat.XCoreJobsCompat;
 import exiledsector.ui.decoration.DepthLens;
 import exiledsector.ui.decoration.FactionStarColours;
 import exiledsector.ui.decoration.HyperspaceClouds;
 
 import java.awt.Color;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -87,6 +89,13 @@ final class AtlasScenery {
         return decorationLookup.apply(decorationId);
     }
 
+    /*
+     * @sps atlas-scenery.attach
+     * @what Prepare the current map's layers and classify abyss and decorated cells during the biome scan.
+     * @params canvas - Attached map supplying visible systems, terrain and territory lookups.
+     * @pre Run on the game thread after the canvas has built its nodes.
+     * @sideEffects Replaces cell sets and scenery caches, reads the map and may submit detached geometry work.
+     */
     void attach(AtlasMapCanvas canvas) {
         this.canvas = canvas;
         known.clear();
@@ -95,7 +104,6 @@ final class AtlasScenery {
                 known.add(around.pack());
             }
         }
-        abyssShade.attach(cell -> isKnown(cell) && ambience(cell).abyss(), known.stream().map(AtlasCell::unpack).toList());
         Cover cover = new Cover();
         farClouds.setCover(new CalmCover(cover, 1f));
         clouds.setCover(cover);
@@ -109,7 +117,36 @@ final class AtlasScenery {
         territoryCells.addAll(known);
         territoryCells.addAll(bridges.cells().keySet());
         borders.attach(territoryCells, this::territoryAt, this::hasSystem, bridges.corners());
-        biomes.attach(known, this::biomeAt, this::hasSystem);
+        Set<Long> abyssCells = new HashSet<>();
+        boolean prefetch = XCoreJobsCompat.available();
+        Map<Long, AtlasAmbience> decorated = new LinkedHashMap<>();
+        biomes.attach(known, cell -> {
+            String biome = biomeAt(cell);
+            AtlasAmbience ambience = ambiences.apply(biome == null ? AtlasRegion.NORMAL : biome);
+            if (ambience != null) {
+                if (ambience.abyss()) abyssCells.add(cell.pack());
+                if (prefetch && ambience.decorationDensity() > 0f && !ambience.decorations().isEmpty()) {
+                    decorated.put(cell.pack(), ambience);
+                }
+            }
+            return biome;
+        }, this::hasSystem);
+        abyssShade.attach(abyssCells);
+        if (!decorated.isEmpty()) decorations.prefetch(decorated);
+    }
+
+    /*
+     * @sps atlas-scenery.cancel-borders
+     * @what Release background scenery work when the screen leaves.
+     * @params none
+     * @pre Run on the game thread.
+     * @sideEffects Cancels pending border, abyss and decoration calculations, retaining local rendering during the fade.
+     */
+    void cancelPending() {
+        abyssShade.cancelPending();
+        decorations.cancelPending();
+        borders.cancelPending();
+        biomes.cancelPending();
     }
 
     private boolean hasSystem(AtlasCell cell) {

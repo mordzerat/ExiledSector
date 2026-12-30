@@ -1,6 +1,7 @@
 package exiledsector.ui.socket;
 
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.OptionalDouble;
@@ -75,6 +76,32 @@ final class ItemStorageSearch {
 
     boolean matches(List<String> searchLines) {
         return terms.stream().allMatch(term -> term.matches(searchLines));
+    }
+
+    /*
+     * @sps item-storage-search.empty
+     * @what Detect a query with no usable words, phrases or minimum values.
+     * @params none
+     * @sideEffects none
+     * @returns True when every row would match.
+     */
+    boolean isEmpty() {
+        return terms.isEmpty();
+    }
+
+    /*
+     * @sps item-storage-search.matching-rows
+     * @what Evaluate this query over detached, lower-case search lines in display source order.
+     * @params lines - One immutable list of search strings per storage row.
+     * @sideEffects none
+     * @returns A fresh bit set marking the indices of rows that match every term.
+     */
+    BitSet matchingRows(List<List<String>> lines) {
+        BitSet matches = new BitSet(lines.size());
+        for (int i = 0; i < lines.size(); i++) {
+            if (matches(lines.get(i))) matches.set(i);
+        }
+        return matches;
     }
 
     static OptionalDouble firstNumber(String searchLine) {

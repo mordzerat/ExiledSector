@@ -4,6 +4,7 @@ import exiledsector.i18n.I18n;
 import exiledsector.skills.skilleffect.render.Fade;
 import exiledsector.charts.atlas.AtlasCell;
 import exiledsector.charts.atlas.AtlasNoise;
+import exiledsector.compat.XCoreJobsCompat;
 import exiledsector.ui.TreeViewport;
 import exiledsector.ui.UiFonts;
 import exiledsector.ui.decoration.DepthLens;
@@ -12,6 +13,7 @@ import exiledsector.ui.util.GLDraw;
 import exiledsector.ui.util.GlScope;
 import exiledsector.ui.util.TextFont;
 import exiledsector.ui.util.TextLabel;
+import org.apache.log4j.Logger;
 import org.lazywizard.lazylib.ui.LazyFont;
 import org.lwjgl.opengl.GL11;
 
@@ -19,19 +21,23 @@ import java.awt.Color;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 final class AtlasTerritoryBorders {
 
+    private static final Logger LOG = Logger.getLogger(AtlasTerritoryBorders.class);
     static final float INSET_CELLS = 0.02f;
     static final float BAND_CELLS = 0.3f;
     static final float BAND_RADIUS_SHARE = 0.8f;
@@ -88,6 +94,18 @@ final class AtlasTerritoryBorders {
     private record LoopDepths(float[] outline, float[] inner) {
     }
 
+    // Callbacks fill this request only. They never retain the canvas or touch a closed overlay.
+    private static final class Pending {
+        private int frames;
+        // An open Atlas can receive UI frames while campaign scripts are suspended.
+        private static final int MAX_FRAMES = 30;
+        private XCoreJobsCompat.Job job;
+        private Supplier<List<Region>> retry;
+        private List<Region> result;
+        private Throwable failure;
+    }
+
+    private Pending pending;
     private final long seed;
     private final Function<String, Color> colours;
     private final Function<String, String> names;
@@ -112,7 +130,18 @@ final class AtlasTerritoryBorders {
         attach(known, groupAt, hasSystem, Map.of());
     }
 
+    /*
+     * @sps atlas-border.attach
+     * @what Replace the overlay for the current canvas, deferring geometry when xCORE accepts it.
+     * @params known - Packed cells included in this overlay.
+     * @params groupAt - Live faction or biome lookup, returning null for ungrouped cells.
+     * @params hasSystem - Whether a cell contains a system.
+     * @params joinedCorners - Packed corners where a particular group connects diagonally.
+     * @pre Run on the game thread with stable canvas data.
+     * @sideEffects Cancels previous work, disposes labels, clears geometry and reads the canvas. May queue a job or install borders immediately.
+     */
     void attach(Set<Long> known, Function<AtlasCell, String> groupAt, Predicate<AtlasCell> hasSystem, Map<Long, String> joinedCorners) {
+        cancelPending();
         for (TextLabel label : labels) {
             if (label != null) {
                 label.dispose();
@@ -120,7 +149,45 @@ final class AtlasTerritoryBorders {
         }
         labels.clear();
         loopDepths.clear();
-        regions = build(seed, known, groupAt, hasSystem, joinedCorners);
+        regions = List.of();
+        if (known.isEmpty() || !XCoreJobsCompat.available()) {
+            install(build(seed, known, groupAt, hasSystem, joinedCorners));
+            return;
+        }
+        Supplier<List<Region>> geometry = snapshot(seed, known, groupAt, hasSystem, joinedCorners);
+        Pending request = new Pending();
+        request.job = XCoreJobsCompat.trySubmit(geometry::get, result -> request.result = result, error -> request.failure = error).orElse(null);
+        if (request.job == null) {
+            install(geometry.get());
+            return;
+        }
+        request.retry = geometry;
+        pending = request;
+    }
+
+    /*
+     * @sps atlas-border.cancel
+     * @what Discard a superseded request without changing the visible overlay.
+     * @params none
+     * @pre Run on the game thread.
+     * @sideEffects Requests cancellation and drops the handle even if completion already ran.
+     */
+    void cancelPending() {
+        if (pending != null) {
+            pending.job.cancel();
+            pending = null;
+        }
+    }
+
+    /*
+     * @sps atlas-border.install
+     * @what Prepare colours and empty label slots for newly computed regions.
+     * @params built - Geometry for the current attachment in draw order.
+     * @pre The game thread has cleared old labels and projection depths.
+     * @sideEffects Replaces geometry and tint lists, queries live colours and adds one label slot per region.
+     */
+    private void install(List<Region> built) {
+        regions = built;
         tints = regions.stream().map(this::colour).toList();
         outlines = tints.stream().map(tint -> ColorUtil.lighten(tint, OUTLINE_WHITENESS)).toList();
         for (int index = 0; index < regions.size(); index++) {
@@ -135,7 +202,33 @@ final class AtlasTerritoryBorders {
         }
     }
 
+    /*
+     * @sps atlas-border.advance
+     * @what Collect the current request, falling back after 30 UI frames, and step the overlay fade.
+     * @params amount - Seconds to advance the fade.
+     * @pre Run on the game thread.
+     * @sideEffects Cancels stalled requests, installs geometry or rebuilds it from the snapshot, logs failures and updates opacity.
+     */
     void advance(float amount) {
+        if (pending != null && (pending.job.isDone() || ++pending.frames >= Pending.MAX_FRAMES)) {
+            Pending finished = pending;
+            if (!finished.job.isDone()) finished.job.cancel();
+            pending = null;
+            if (finished.failure != null) {
+                LOG.warn("Atlas border calculation failed in xCORE, retrying on the game thread", finished.failure);
+            }
+            List<Region> built = finished.result;
+            if (built == null) {
+                try {
+                    built = finished.retry.get();
+                } catch (RuntimeException error) {
+                    LOG.warn("Could not rebuild Atlas borders for this view", error);
+                }
+            }
+            if (built != null) {
+                install(built);
+            }
+        }
         level = Fade.step(level, shown, amount / FADE_SECONDS);
     }
 
@@ -276,9 +369,42 @@ final class AtlasTerritoryBorders {
         return point(cell.gridX() + diagonal.gridX(), cell.gridY() + diagonal.gridY());
     }
 
-    static List<Region> build(long seed, Set<Long> known, Function<AtlasCell, String> groupAt, Predicate<AtlasCell> hasSystem,
-                              Map<Long, String> joinedCorners) {
-        Map<Long, String> groupOf = new HashMap<>();
+    /*
+     * @sps atlas-border.snapshot
+     * @what Capture the data required to compute the same geometry without retaining the canvas or its lookups.
+     * @params seed - Atlas seed used to roughen border outlines.
+     * @params known - Packed cells to classify.
+     * @params groupAt - Group ID lookup, returning null for ungrouped cells.
+     * @params hasSystem - System presence lookup for grouped cells.
+     * @params joinedCorners - Corner keys mapped to the group that may cross them diagonally.
+     * @pre Capture on the game thread while the canvas is stable.
+     * @sideEffects Reads the supplied lookups during capture only.
+     * @returns A reusable calculation over private copies, safe to run on a worker.
+     */
+    static Supplier<List<Region>> snapshot(long seed, Set<Long> known, Function<AtlasCell, String> groupAt,
+                                           Predicate<AtlasCell> hasSystem, Map<Long, String> joinedCorners) {
+        Map<Long, String> groups = orderedGroups(known, groupAt);
+        Set<AtlasCell> systems = new HashSet<>();
+        for (long packed : groups.keySet()) {
+            AtlasCell cell = AtlasCell.unpack(packed);
+            if (hasSystem.test(cell)) {
+                systems.add(cell);
+            }
+        }
+        Map<Long, String> corners = Map.copyOf(joinedCorners);
+        return () -> build(seed, groups, systems::contains, corners);
+    }
+
+    /*
+     * @sps atlas-border.ordered-groups
+     * @what Classify cells in packed order to keep region traversal deterministic.
+     * @params known - Packed cell coordinates.
+     * @params groupAt - Group ID lookup for each cell, with null meaning no group.
+     * @sideEffects Queries groupAt once per cell.
+     * @returns A read-only map of grouped cells in ascending packed order.
+     */
+    private static Map<Long, String> orderedGroups(Set<Long> known, Function<AtlasCell, String> groupAt) {
+        Map<Long, String> groupOf = new LinkedHashMap<>();
         List<Long> ordered = new ArrayList<>(known);
         ordered.sort(Comparator.naturalOrder());
         for (long packed : ordered) {
@@ -287,10 +413,41 @@ final class AtlasTerritoryBorders {
                 groupOf.put(packed, groupId);
             }
         }
+        return Collections.unmodifiableMap(groupOf);
+    }
+
+    /*
+     * @sps atlas-border.build-direct
+     * @what Construct ordered regions synchronously from the supplied lookups.
+     * @params seed - Seed for deterministic border roughness.
+     * @params known - Packed cells to classify.
+     * @params groupAt - Group ID lookup, returning null for ungrouped cells.
+     * @params hasSystem - System presence lookup used to exclude empty patches.
+     * @params joinedCorners - Corner keys mapped to groups allowed to connect diagonally.
+     * @pre Use the game thread for live canvas lookups.
+     * @sideEffects Invokes the supplied group and system lookups.
+     * @returns Regions for connected patches containing at least one system.
+     */
+    static List<Region> build(long seed, Set<Long> known, Function<AtlasCell, String> groupAt, Predicate<AtlasCell> hasSystem,
+                              Map<Long, String> joinedCorners) {
+        return build(seed, orderedGroups(known, groupAt), hasSystem, joinedCorners);
+    }
+
+    /*
+     * @sps atlas-border.build-groups
+     * @what Flood-fill groups, fill enclosed gaps and trace outlines for occupied patches.
+     * @params seed - Seed for deterministic border roughness.
+     * @params groupOf - Non-null group IDs in ascending packed cell order.
+     * @params hasSystem - System presence lookup for grouped cells.
+     * @params joinedCorners - Diagonal connections keyed by packed corner and owned by group ID.
+     * @sideEffects Queries system presence for each grouped cell.
+     * @returns Fresh region geometry in patch discovery order.
+     */
+    private static List<Region> build(long seed, Map<Long, String> groupOf, Predicate<AtlasCell> hasSystem, Map<Long, String> joinedCorners) {
         List<Region> built = new ArrayList<>();
         Set<Long> claimed = new HashSet<>();
-        for (long packed : ordered) {
-            if (!groupOf.containsKey(packed) || !claimed.add(packed)) {
+        for (long packed : groupOf.keySet()) {
+            if (!claimed.add(packed)) {
                 continue;
             }
             String groupId = groupOf.get(packed);

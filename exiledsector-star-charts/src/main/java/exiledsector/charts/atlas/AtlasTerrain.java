@@ -176,6 +176,17 @@ final class AtlasTerrain {
         return true;
     }
 
+    /*
+     * @sps atlas-terrain.accept-warmup
+     * @what Reuse the worker's cloud masks for terrain queries and the three cloud layers.
+     * @params prepared - Finished terrain calculated from matching immutable inputs.
+     * @pre The game thread has exclusive access to both maps.
+     * @sideEffects Fills missing entries in the bounded block cache.
+     */
+    void acceptWarmup(AtlasTerrain prepared) {
+        prepared.blocks.forEach(blocks::putIfAbsent);
+    }
+
     private int mask(int blockX, int blockY) {
         return blocks.computeIfAbsent(new AtlasCell(blockX, blockY).pack(), key -> blockMask(blockX, blockY));
     }

@@ -17,6 +17,7 @@
     "Storm Fronts affect battles. Neutron stars have research encounters. Coronal Hypershunts add a rare Domain site."
   ],
   "Maintenance": [
+    "Optional xCORE Jobs API 1 workers prepare Atlas borders, abyss shading, scenery, terrain and lanes, plan slipstream routes and search large stashes. NPC scoring stays local after timing both approaches.",
     "Code and adversarial reviews identified fixes across domains. Shared helpers reduced duplication and chart code is grouped by lifecycle stage.",
     "The build and tools target RC10. The Java suite focuses on consequential regressions. [SPS](../../SPS_STANDARD.md) and the searchable inventory support code review."
   ]

@@ -8,6 +8,7 @@ import exiledsector.compat.CompatTarget;
 import exiledsector.charts.anomaly.ChartAnomalies;
 import exiledsector.charts.anomaly.ChartAnomaly;
 import exiledsector.charts.anomaly.sector.SectorAnomalies;
+import exiledsector.charts.atlas.AtlasWarmup;
 import exiledsector.charts.layout.abyss.AbyssArt;
 import exiledsector.charts.effect.ChartEnemyInflationListener;
 import exiledsector.charts.effect.ChartEnemyShipEffects;
@@ -223,7 +224,7 @@ public final class StarChartsDomain implements ExiledSectorDomain {
      * @what Prepare Star Charts in a loaded or new campaign.
      * @params none
      * @pre The campaign sector exists.
-     * @sideEffects Clears old battle results, loads chart state, delivers gateway items while Star Charts are on and updates the gateway abilities.
+     * @sideEffects Clears old battle results, loads chart state, optionally schedules Atlas cache preparation, delivers gateway items and updates gateway abilities.
      */
     @Override
     public void afterSocketCustody() {
@@ -231,6 +232,7 @@ public final class StarChartsDomain implements ExiledSectorDomain {
         StarCharts.onGameLoad(Global.getSector(), loadingNewGame);
         loadingNewGame = false;
         if (enabled()) {
+            AtlasWarmup.schedule(Global.getSector());
             LimboBlueprintCache.onGameLoad(Global.getSector());
             GatewayUpgradeRewards.onGameLoad(Global.getSector());
         }

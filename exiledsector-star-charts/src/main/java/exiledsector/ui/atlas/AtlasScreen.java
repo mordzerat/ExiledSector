@@ -764,8 +764,16 @@ public final class AtlasScreen extends BaseCustomUIPanelPlugin implements Campai
         SkillTreeSounds.panelOpened();
     }
 
+    /*
+     * @sps atlas-screen.open-tree
+     * @what Hand the current overlay to the Atlas skill tree.
+     * @params none
+     * @pre The map is attached and the game thread can switch screens.
+     * @sideEffects Remembers the camera, cancels pending scenery, closes officer UI and requests a screen replacement.
+     */
     private void openAtlasTree() {
         AtlasCameraMemory.remember(Global.getSector(), camera.centreTreeX(), camera.centreTreeY());
+        map.scenery().cancelPending();
         officerBoard.close();
         officerTooltip.cleanup();
         fade.handOver();
@@ -778,8 +786,16 @@ public final class AtlasScreen extends BaseCustomUIPanelPlugin implements Campai
         }
     }
 
+    /*
+     * @sps atlas-screen.close
+     * @what Start closing the Atlas after a player exit or wormhole opening.
+     * @params none
+     * @pre Run on the game thread with the map attached.
+     * @sideEffects Starts the fade, cancels pending scenery, closes officer UI and leaves system focus.
+     */
     private void close() {
         fade.close();
+        map.scenery().cancelPending();
         officerBoard.close();
         officerTooltip.cleanup();
         leaveFocus();

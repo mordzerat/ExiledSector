@@ -290,6 +290,18 @@ public final class AtlasState implements AtlasMemory {
         }
     }
 
+    /*
+     * @sps atlas-state.region-snapshot
+     * @what Copy the recorded biome choices used for deterministic terrain generation.
+     * @params none
+     * @pre Read the repaired state on the campaign thread.
+     * @sideEffects none
+     * @returns An immutable site-to-region snapshot detached from the save.
+     */
+    Map<Long, String> regionSnapshot() {
+        return Map.copyOf(siteRegions);
+    }
+
     public int recordedSites() {
         return siteRegions.size();
     }

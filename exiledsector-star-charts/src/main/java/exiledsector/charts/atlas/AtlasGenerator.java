@@ -80,6 +80,22 @@ public final class AtlasGenerator {
         return unlocks.unlockedFlags();
     }
 
+    /*
+     * @sps atlas-generator.terrain-gates
+     * @what Resolve region mod requirements once for detached terrain generation.
+     * @params none
+     * @pre Run on the game thread.
+     * @sideEffects May query the enabled mod list.
+     * @returns Immutable unlock flags and a predicate over the enabled region mods.
+     */
+    AtlasUnlocks terrainGates() {
+        Set<String> enabled = new HashSet<>();
+        for (AtlasRegion region : rules.regions()) {
+            if (unlocks.allows(region.requiredMod(), "")) enabled.add(region.requiredMod());
+        }
+        return new AtlasUnlocks(Set.copyOf(enabled)::contains, unlocks.unlockedFlags());
+    }
+
     public AtlasEffects effects() {
         return effects;
     }
@@ -124,6 +140,19 @@ public final class AtlasGenerator {
 
     public boolean laneClear(AtlasCell from, AtlasCell to) {
         return terrain.laneClear(displayX(from), displayY(from), displayX(to), displayY(to));
+    }
+
+    /*
+     * @sps atlas-generator.accept-warmup
+     * @what Populate cold map caches from the completed private generator without replacing live entries.
+     * @params prepared - Finished generator using the same seed, region choices, fixed sites and unlocks.
+     * @pre Campaign thread owns both generators after worker delivery.
+     * @sideEffects Adds missing cloud masks, void flags and lane lists to the bounded caches.
+     */
+    void acceptWarmup(AtlasGenerator prepared) {
+        prepared.voidCache.forEach(voidCache::putIfAbsent);
+        prepared.laneCache.forEach(laneCache::putIfAbsent);
+        terrain.acceptWarmup(prepared.terrain);
     }
 
     public List<AtlasCell> lanes(AtlasCell cell) {

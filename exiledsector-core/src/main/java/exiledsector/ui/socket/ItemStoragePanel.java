@@ -147,6 +147,7 @@ public final class ItemStoragePanel extends HoloPanel {
     private TextFieldAPI searchField;
     private String typedQuery;
     private float searchDelay;
+    private final ItemStorageQuery storageQuery = new ItemStorageQuery();
     private List<ItemStorageRow> storageRows = List.of();
     private Item selectedItem;
     private Item spotlightItem;
@@ -262,19 +263,27 @@ public final class ItemStoragePanel extends HoloPanel {
         return Translation.msg(key).count(movedCount).arg("count", movedCount).text();
     }
 
+    /*
+     * @sps item-storage-panel.close
+     * @what Clean up the storage panel and notify its owner of closure.
+     * @params none
+     * @sideEffects Cancels pending searches, clears hover, closes associated panels and invokes the storage listener.
+     */
     @Override
     protected void onClose() {
-        forgetHover();
-        closeFilterMenu();
-        closeAdvancedSearch();
-        if (craftingBenchPanel != null) {
-            craftingBenchPanel.close();
-        }
+        onSwappedOut();
         storageListener.closed();
     }
 
+    /*
+     * @sps item-storage-panel.swap
+     * @what Release transient state when leaving this panel without notifying the storage listener.
+     * @params none
+     * @sideEffects Cancels pending searches, clears hover and closes filters, advanced search and the crafting bench.
+     */
     @Override
     protected void onSwappedOut() {
+        storageQuery.clear();
         forgetHover();
         closeFilterMenu();
         closeAdvancedSearch();
@@ -456,6 +465,13 @@ public final class ItemStoragePanel extends HoloPanel {
         storageListener.pressedInside();
     }
 
+    /*
+     * @sps item-storage-panel.advance-open
+     * @what Track edits to the search field and apply the latest text after the existing typing delay.
+     * @params amount - Elapsed seconds since the previous update.
+     * @pre Run on the game thread with the panel open.
+     * @sideEffects Advances the panel, may prefetch matches, then commits the query and rebuilds the grid when due.
+     */
     @Override
     protected void advanceOpen(float amount) {
         super.advanceOpen(amount);
@@ -466,6 +482,7 @@ public final class ItemStoragePanel extends HoloPanel {
         if (!searchText.equals(typedQuery)) {
             typedQuery = searchText;
             searchDelay = SEARCH_DELAY_SECONDS;
+            storageQuery.prefetch(storageRows, typedQuery);
         } else if (searchDelay > 0f) {
             searchDelay -= amount;
             if (searchDelay <= 0f) {
@@ -979,7 +996,14 @@ public final class ItemStoragePanel extends HoloPanel {
         searchRowElement = element;
     }
 
+    /*
+     * @sps item-storage-panel.reload-rows
+     * @what Rebuild visible stash rows and stacks from the current inventory and installation state.
+     * @params none
+     * @sideEffects Discards pending text matches and replaces the row list after reading item and ship data.
+     */
     private void reloadRows() {
+        storageQuery.clear();
         storageRows = ItemStorageStacks.rows(ItemStore.get().owned(), this::showsItem, installedShipLookup, this::preferredInStack);
     }
 
@@ -1192,6 +1216,13 @@ public final class ItemStoragePanel extends HoloPanel {
         rebuildGrid();
     }
 
+    /*
+     * @sps item-storage-panel.rebuild-grid
+     * @what Display current search and filter results with the spotlight item first.
+     * @params none
+     * @pre Run on the game thread with an attached panel.
+     * @sideEffects Clears hover, resolves pending text matches, replaces the grid, restores scroll and rebuilds footer controls.
+     */
     private void rebuildGrid() {
         float restoredScroll = keepGridScroll ? ScrollMemory.offsetOf(gridElement) : 0f;
         keepGridScroll = false;
@@ -1199,7 +1230,7 @@ public final class ItemStoragePanel extends HoloPanel {
         if (resetFiltersButton != null) {
             resetFiltersButton.setEnabled(!storageFilter.isDefault(offersAdvancedSearch(), offersSocketItemTypes()));
         }
-        List<ItemStorageRow> matching = spotlightFirst(ItemStorageQuery.apply(storageRows, storageFilter, offersAdvancedSearch()));
+        List<ItemStorageRow> matching = spotlightFirst(storageQuery.apply(storageRows, storageFilter, offersAdvancedSearch()));
         TooltipMakerAPI element;
         float gridHeight;
         if (looksVanilla()) {

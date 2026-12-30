@@ -7,20 +7,25 @@ import exiledsector.skills.skilleffect.render.SpriteCache;
 import exiledsector.charts.atlas.AtlasAmbience;
 import exiledsector.charts.atlas.AtlasCell;
 import exiledsector.charts.atlas.AtlasDecoration;
+import exiledsector.compat.XCoreJobsCompat;
 import exiledsector.ui.TreeViewport;
 import exiledsector.ui.decoration.DepthLens;
 import exiledsector.ui.util.GlScope;
 import exiledsector.ui.util.HoloShapes;
+import org.apache.log4j.Logger;
 import org.lwjgl.opengl.GL11;
 
 import java.awt.Color;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Function;
 
 final class AtlasDecorations {
 
@@ -34,11 +39,27 @@ final class AtlasDecorations {
     static final float PING_LINE_WIDTH = 2f;
     static final float PIECE_DEPTH_SPREAD = 0.25f;
     private static final long PLACEMENT_SALT = 0x4445434fL;
+    private static final Logger LOG = Logger.getLogger(AtlasDecorations.class);
 
     record Piece(AtlasDecoration decoration, String sprite, int frame, float x, float y, float size, float startAngle, float spinRate,
                  float driftPhase, float driftRadius, float depth) {
     }
 
+    private record Obstacle(float x, float y, float radiusSquared) {
+    }
+
+    private record Placement(long seed, AtlasDepth depth, Function<String, AtlasDecoration> definition,
+                             Function<AtlasCell, Obstacle> obstacle) {
+    }
+
+    private static final class Pending {
+        private static final int MAX_FRAMES = 30;
+        private XCoreJobsCompat.Job job;
+        private Map<Long, List<Piece>> result;
+        private int frames;
+    }
+
+    private Pending pending;
     private final SpriteCache spriteCache = new SpriteCache(AtlasDecorations.class);
     private final Map<Long, List<Piece>> pieces = new LinkedHashMap<>(256, 0.75f, true) {
         @Override
@@ -54,14 +75,115 @@ final class AtlasDecorations {
     private float elapsedSeconds;
     private final float[] placedPiece = new float[3];
 
+    /*
+     * @sps atlas-decorations.attach
+     * @what Reset placement when the map changes.
+     * @params canvas - Map used for on-demand placement and prefetch inputs.
+     * @params known - Packed cells eligible to render.
+     * @pre Run on the game thread.
+     * @sideEffects Cancels prior work, retains both inputs and clears cached pieces.
+     */
     void attach(AtlasMapCanvas canvas, Set<Long> known) {
+        cancelPending();
         this.canvas = canvas;
         this.known = known;
         pieces.clear();
     }
 
+    /*
+     * @sps atlas-decorations.prefetch
+     * @what Offer one bounded batch of deterministic decoration placements without delaying on-demand rendering.
+     * @params decorated - Packed known cells with nonempty decoration weights and positive density.
+     * @pre Run on the game thread after attaching the matching canvas.
+     * @sideEffects Cancels previous work, reads scene definitions and system geometry, and may queue a batch. Failures are logged on delivery.
+     * @invariants Worker inputs contain only detached lookup tables, immutable cell data, seed and depth field.
+     */
+    void prefetch(Map<Long, AtlasAmbience> decorated) {
+        cancelPending();
+        if (decorated.isEmpty() || !XCoreJobsCompat.available()) {
+            return;
+        }
+        Map<AtlasCell, AtlasAmbience> cells = new LinkedHashMap<>();
+        Map<AtlasCell, Obstacle> systems = new HashMap<>();
+        Set<String> ids = new HashSet<>();
+        for (var entry : decorated.entrySet()) {
+            AtlasCell cell = AtlasCell.unpack(entry.getKey());
+            cells.put(cell, entry.getValue());
+            ids.addAll(entry.getValue().decorations().keySet());
+            for (AtlasCell near : cell.around(1)) {
+                if (!systems.containsKey(near)) {
+                    systems.put(near, obstacle(near));
+                }
+            }
+            if (cells.size() >= CACHE_LIMIT) {
+                break;
+            }
+        }
+        AtlasScenery scenery = canvas.scenery();
+        Map<String, AtlasDecoration> definitions = new HashMap<>();
+        for (String id : ids) {
+            AtlasDecoration decoration = definitions.computeIfAbsent(id, scenery::decoration);
+            if (decoration != null) {
+                for (String around : decoration.scatter()) {
+                    definitions.computeIfAbsent(around, scenery::decoration);
+                }
+            }
+        }
+        Placement snapshot = new Placement(canvas.generator().seed(), scenery.depth(), definitions::get, systems::get);
+        Pending request = new Pending();
+        request.job = XCoreJobsCompat.trySubmit(() -> {
+            Map<Long, List<Piece>> result = new LinkedHashMap<>();
+            cells.forEach((cell, ambience) -> result.put(cell.pack(), place(cell, ambience, snapshot)));
+            return result;
+        }, result -> request.result = result, error -> LOG.warn("Atlas decoration prefetch failed in xCORE", error)).orElse(null);
+        if (request.job != null) {
+            pending = request;
+        }
+    }
+
+    /*
+     * @sps atlas-decorations.cancel
+     * @what Discard the outstanding batch without clearing visible pieces.
+     * @params none
+     * @pre Run on the game thread.
+     * @sideEffects Requests cancellation and drops the handle and any uninstalled results.
+     */
+    void cancelPending() {
+        if (pending != null) {
+            pending.job.cancel();
+            pending = null;
+        }
+    }
+
+    /*
+     * @sps atlas-decorations.advance
+     * @what Update animation time and fill unused cache slots from a completed batch.
+     * @params amount - Elapsed animation seconds.
+     * @pre Run on the game thread.
+     * @sideEffects Advances the clock, cancels stalled work after 30 updates and caches missing pieces without evicting on-demand results.
+     */
     void advance(float amount) {
         elapsedSeconds += amount;
+        if (pending == null) {
+            return;
+        }
+        if (!pending.job.isDone()) {
+            if (++pending.frames >= Pending.MAX_FRAMES) {
+                cancelPending();
+            }
+            return;
+        }
+        var result = pending.result;
+        pending = null;
+        if (result == null) {
+            return;
+        }
+        for (var entry : result.entrySet()) {
+            if (pieces.size() >= CACHE_LIMIT) {
+                break;
+            }
+            pieces.putIfAbsent(entry.getKey(), entry.getValue());
+        }
     }
 
     void render(DepthLens lens, float alphaMult) {
@@ -100,30 +222,51 @@ final class AtlasDecorations {
         drawPings(lens, alphaMult);
     }
 
+    /*
+     * @sps atlas-decorations.pieces-in
+     * @what Serve a cached cell or place its pieces immediately, even during a prefetch.
+     * @params cell - Grid cell requested by the renderer.
+     * @pre Run on the game thread with an attached canvas.
+     * @sideEffects Updates the bounded cache and reads live scene data on misses.
+     * @returns The cell's deterministic pieces, possibly empty.
+     */
     List<Piece> piecesIn(AtlasCell cell) {
-        return pieces.computeIfAbsent(cell.pack(), packed -> place(cell));
+        return pieces.computeIfAbsent(cell.pack(), packed -> {
+            AtlasScenery scenery = canvas.scenery();
+            Placement live = new Placement(canvas.generator().seed(), scenery.depth(), scenery::decoration, this::obstacle);
+            return place(cell, scenery.ambience(cell), live);
+        });
     }
 
-    private List<Piece> place(AtlasCell cell) {
-        AtlasAmbience ambience = canvas.scenery().ambience(cell);
+    /*
+     * @sps atlas-decorations.place
+     * @what Choose weighted decorations and scatter each group around a clear point using the cell's seed.
+     * @params cell - Grid cell anchoring placement.
+     * @params ambience - Decoration weights and density.
+     * @params inputs - Seed, depth field and either live or detached lookups.
+     * @pre Use detached lookups on a worker.
+     * @sideEffects Queries definition and obstacle providers, which may warm scene caches on the game thread.
+     * @returns Immutable pieces in placement order, omitting missing definitions and failed placements.
+     */
+    private static List<Piece> place(AtlasCell cell, AtlasAmbience ambience, Placement inputs) {
         if (ambience.decorations().isEmpty() || ambience.decorationDensity() <= 0f) {
             return List.of();
         }
-        Random random = new Random(mix(canvas.generator().seed() ^ PLACEMENT_SALT, cell.pack()));
+        Random random = new Random(mix(inputs.seed() ^ PLACEMENT_SALT, cell.pack()));
         int placements = (int) ambience.decorationDensity() + (random.nextFloat() < ambience.decorationDensity() % 1f ? 1 : 0);
         List<Piece> placed = new ArrayList<>();
         Map<String, Float> weights = new TreeMap<>(ambience.decorations());
         for (int placement = 0; placement < placements; placement++) {
             String picked = WeightedPick.pick(weights, random);
-            AtlasDecoration decoration = picked == null ? null : canvas.scenery().decoration(picked);
-            float[] spot = spot(cell, random);
+            AtlasDecoration decoration = picked == null ? null : inputs.definition().apply(picked);
+            float[] spot = spot(cell, random, inputs);
             if (decoration == null || spot == null) {
                 continue;
             }
-            float spotDepth = canvas.scenery().depth().depth(spot[0], spot[1]);
+            float spotDepth = inputs.depth().depth(spot[0], spot[1]);
             scatter(decoration, spot, spotDepth, random, placed);
             for (String scatterId : decoration.scatter()) {
-                AtlasDecoration around = canvas.scenery().decoration(scatterId);
+                AtlasDecoration around = inputs.definition().apply(scatterId);
                 if (around != null) {
                     scatter(around, spot, spotDepth, random, placed);
                 }
@@ -146,27 +289,61 @@ final class AtlasDecorations {
         }
     }
 
-    private float[] spot(AtlasCell cell, Random random) {
-        float clearance = CLEARANCE_CELLS * AtlasMapCanvas.CELL_PIXELS;
+    /*
+     * @sps atlas-decorations.spot
+     * @what Try random points in the cell until one clears all nearby systems.
+     * @params cell - Candidate placement cell.
+     * @params random - Local placement generator.
+     * @params inputs - Source of system obstacles.
+     * @sideEffects Consumes random draws and queries obstacles.
+     * @returns The first clear world coordinate pair or null after all attempts fail.
+     */
+    private static float[] spot(AtlasCell cell, Random random, Placement inputs) {
         for (int attempt = 0; attempt < PLACEMENT_ATTEMPTS; attempt++) {
             float x = (cell.gridX() + random.nextFloat() - 0.5f) * AtlasMapCanvas.CELL_PIXELS;
             float y = (cell.gridY() + random.nextFloat() - 0.5f) * AtlasMapCanvas.CELL_PIXELS;
-            if (clearOfSystems(cell, x, y, clearance)) {
+            if (clearOfSystems(cell, x, y, inputs)) {
                 return new float[] {x, y};
             }
         }
         return null;
     }
 
-    private boolean clearOfSystems(AtlasCell cell, float x, float y, float clearance) {
+    /*
+     * @sps atlas-decorations.obstacle
+     * @what Resolve a system's exclusion disc in map coordinates.
+     * @params cell - System location to inspect.
+     * @pre Run on the game thread with the canvas attached.
+     * @sideEffects Queries the generator and may populate canvas depth and generator caches.
+     * @returns The system centre and squared clearance, or null for a void cell.
+     */
+    private Obstacle obstacle(AtlasCell cell) {
+        if (canvas.generator().isVoid(cell)) {
+            return null;
+        }
+        float radius = CLEARANCE_CELLS * AtlasMapCanvas.CELL_PIXELS * Math.max(1f, canvas.systemSize(cell));
+        return new Obstacle(canvas.displayX(cell), canvas.displayY(cell), radius * radius);
+    }
+
+    /*
+     * @sps atlas-decorations.clear
+     * @what Test the placement against the cell and its eight neighbours.
+     * @params cell - Cell containing the candidate.
+     * @params x - Candidate world X.
+     * @params y - Candidate world Y.
+     * @params inputs - Source of system positions and clearances.
+     * @sideEffects Queries obstacle lookups.
+     * @returns False inside any system's clearance radius, true otherwise.
+     */
+    private static boolean clearOfSystems(AtlasCell cell, float x, float y, Placement inputs) {
         for (AtlasCell near : cell.around(1)) {
-            if (canvas.generator().isVoid(near)) {
+            Obstacle system = inputs.obstacle().apply(near);
+            if (system == null) {
                 continue;
             }
-            float dx = canvas.displayX(near) - x;
-            float dy = canvas.displayY(near) - y;
-            float nearClearance = clearance * Math.max(1f, canvas.systemSize(near));
-            if (dx * dx + dy * dy < nearClearance * nearClearance) {
+            float dx = system.x() - x;
+            float dy = system.y() - y;
+            if (dx * dx + dy * dy < system.radiusSquared()) {
                 return false;
             }
         }
