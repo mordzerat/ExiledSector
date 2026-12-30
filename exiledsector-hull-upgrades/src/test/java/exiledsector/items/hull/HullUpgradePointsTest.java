@@ -91,6 +91,13 @@ class HullUpgradePointsTest {
         }
     }
 
+    /*
+     * @sps hull-upgrade-test.over-budget-switch
+     * @what Verify switching to chart progression preserves three unlocks but blocks a replacement until enough points are freed.
+     * @params none
+     * @sideEffects Reloads the hull upgrade points setting through TestLuna and changes section locks on the test ship.
+     * @throws AssertionError - Existing unlocks, remaining points or subsequent lock and unlock decisions differ from expectations.
+     */
     @Test
     void switchingModesNeverLocksASectionButAnOverBudgetShipCannotUnlockMore() {
         ShipSkillData shipData = shipWithStoredPoints(3);

@@ -265,6 +265,13 @@ class SkillEffectTest {
         return weapon;
     }
 
+    /*
+     * @sps skill-effect-test.lions-gaze-stats
+     * @what Supply a fixed damage rate and configurable EMP rate for the Lion's Gaze beam fixture.
+     * @params weapon - Mockito weapon whose derived stats will be stubbed.
+     * @params empPerSecond - EMP rate to report alongside the fixed damage rate.
+     * @sideEffects Stubs getDerivedStats on the weapon to return a new mock reporting 100 DPS and the supplied EMP rate.
+     */
     private static void mockLionsGazeDerivedStats(WeaponAPI weapon, float empPerSecond) {
         WeaponAPI.DerivedWeaponStatsAPI derivedStats = mock(WeaponAPI.DerivedWeaponStatsAPI.class);
         when(derivedStats.getDps()).thenReturn(100f);

@@ -65,7 +65,7 @@ if (-not $newGame) {
     $saveName = Split-Path $saveSource -Leaf
     $oldestLoadableVersion = [version]"0.10.0"
     $descriptor = [System.IO.File]::ReadAllText((Join-Path $saveSource "descriptor.xml"))
-    if ($descriptor -match '(?s)<id>exiledSector</id>.*?<versionInfo[^>]*>\s*<major>(\d+)</major>\s*<minor>(\d+)</minor>\s*<patch>(\d+)</patch>') {
+    if ($descriptor -match '(?s)<id>exiledSector</id>.*?<versionInfo[^>]*>\s*<major>(\d+)</major>\s*<minor>(\d+)</minor>\s*<patch>(\d+)(?:-RC\d+)?</patch>') {
         $savedWith = [version]"$($Matches[1]).$($Matches[2]).$($Matches[3])"
         if ($savedWith -lt $oldestLoadableVersion) {
             Write-Warning "$saveName was saved with Exiled Sector $savedWith; saves older than $oldestLoadableVersion no longer load."

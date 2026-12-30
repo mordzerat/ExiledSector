@@ -61,6 +61,14 @@ class ModuleTreeShareTest {
         return ModuleTreeShare.sharedTotals(List.of(nodes), Set.of(), Map.of(), HullSize.CRUISER, moduleVariant, Map.of(), SHARE);
     }
 
+    /*
+     * @sps module-tree-share-test.mock-totals
+     * @what Calculate shared effects for a cruiser and a mock module at the fixture's half-share rate.
+     * @params nodes - Parent tree nodes with their resolved effects.
+     * @pre The array and its node entries must be non-null.
+     * @sideEffects none
+     * @returns Magnitudes by shared effect with no integrated nodes, affinity bonuses or flat scale overrides.
+     */
     private static Map<SkillEffect, Float> totals(SkillTreeEffectSource.NodeEffects... nodes) {
         return totals(mock(ShipVariantAPI.class), nodes);
     }

@@ -102,6 +102,16 @@ class InfusedCraftTest {
         return craft.verdict(item, tag, inhibitors).refusalKey();
     }
 
+    /*
+     * @sps infused-test.craft-unrestricted
+     * @what Try a seeded, tag-specific craft with no inhibitors.
+     * @params craft - Infused crafting operation under test.
+     * @params item - Item whose modifiers may change.
+     * @params tag - Theme selected for the craft.
+     * @params seed - Seed for the modifier roll.
+     * @returns False on refusal, otherwise the result of changing modifiers.
+     * @sideEffects An allowed craft can modify the item.
+     */
     private static boolean craft(InfusedCraft craft, Item item, String tag, long seed) {
         return craft(craft, item, tag, Set.of(), seed);
     }

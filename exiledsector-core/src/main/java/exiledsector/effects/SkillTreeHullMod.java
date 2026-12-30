@@ -150,6 +150,13 @@ public class SkillTreeHullMod extends BaseHullMod implements HullModFleetEffect 
         return rules;
     }
 
+    /*
+     * @sps skill-tree.swapped-system
+     * @what Find the first ship system swap in resolved tree order.
+     * @params resolvedTree - Tree whose effect entries supply potential replacements.
+     * @returns The first non-null system ID or null if no effect supplies one.
+     * @sideEffects none
+     */
     static String swappedSystem(ResolvedTree resolvedTree) {
         for (ResolvedTree.Entry entry : resolvedTree.entries()) {
             String systemId = entry instanceof ResolvedTree.EffectEntry effectEntry ? SystemSwapBacking.systemOf(effectEntry.effect()) : null;

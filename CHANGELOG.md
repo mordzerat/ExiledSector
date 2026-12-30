@@ -1,5 +1,11 @@
 # Exiled Sector Changelog
 
+Version 0.15.8-RC0 (2026-12-30)
+
+- Added a Mobile Gateway for Star Charts up to tier 5. Place or move it beside your fleet in a star system without a colony or blueprint. Each placement costs credits, fuel and supplies.
+- Updated the build for Starsector 0.98.5a-RC10 and removed the older second-pass workaround.
+- Consolidated the regression suite and added searchable SPS contracts, a generated roadmap and contributor checks.
+
 Version 0.15.7 (2026-12-21)
 
 Save compatible.

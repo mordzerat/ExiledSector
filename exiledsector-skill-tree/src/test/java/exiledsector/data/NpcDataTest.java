@@ -29,6 +29,15 @@ class NpcDataTest {
         return CsvRows.entries(listText).size();
     }
 
+    /*
+     * @sps npc-data.role-references
+     * @what Check loaded NPC roles against CSV row and entry counts, nonempty fits, known payoff types, complement roles and permitted officer intents.
+     * @params none
+     * @pre The class fixture has loaded the skill tree and NPC cohesion tables.
+     * @sideEffects Reads the shipped role CSV and the loaded role and skill registries.
+     * @throws Exception - The role table cannot be read or decoded.
+     * @throws AssertionError - One or more accumulated role checks failed.
+     */
     @Test
     void everyRoleParsesFullyAndNamesRealPayoffsComplementsAndIntents() throws Exception {
         JSONArray rows = NpcCohesionData.rows(NpcRoles.DATA_PATH);

@@ -124,7 +124,7 @@ public final class JavaInventory {
 
             /**
              * @sps java-inventory.method
-             * @what Emit a UTF-16 declaration span, including separate type text for record components outside it.
+             * @what Emit a UTF-16 declaration span and compact constructor component types, using the parsed type when source offsets are unavailable.
              * @params tree - explicit declaration including modifiers, parameters and throws clause
              * @params owner - declaring type path
              * @returns Null after traversing the declaration.
@@ -139,9 +139,13 @@ public final class JavaInventory {
                 // A compact constructor borrows its parameters from the record header, before its own span.
                 String components = "";
                 if (result == null && !params.isEmpty() && positions.getStartPosition(unit, params.get(0)) < start) {
-                    components = ",\"parameterTypes\":" + names(params.stream().map(p -> source.subSequence(
-                            (int) positions.getStartPosition(unit, p),
-                            (int) positions.getEndPosition(unit, p.getType())).toString()));
+                    components = ",\"parameterTypes\":" + names(params.stream().map(p -> {
+                        long from = positions.getStartPosition(unit, p);
+                        long to = positions.getEndPosition(unit, p.getType());
+                        // javac can omit the end position on a borrowed component type.
+                        if (from < 0 || to <= from || to > source.length()) return p.getType().toString();
+                        return source.subSequence((int) from, (int) to).toString();
+                    }));
                 }
                 output.println("{\"index\":" + index + ",\"name\":" + quote(owner + "." + name)
                         + ",\"start\":" + start

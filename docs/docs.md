@@ -162,6 +162,12 @@ the Gateway Array research upgrades it to tier 10 and the Gateway Nexus to every
 10 clears each give the next upgrade item. With the No Colony Requirement setting, using the blueprint gives you an
 ability that opens wormholes anywhere outside a chart, with every tier open.
 
+### Mobile Gateway
+
+You have the Mobile Gateway ability from the start, with no blueprint or colony needed. It places a gateway beside your
+fleet in any star system for credits, fuel and supplies. Using it again moves the gateway to your fleet for the same
+price. Visit the gateway to open wormholes with charts up to tier 5, whatever your colony gateway can hold.
+
 ### Chart tiers
 
 Dropped charts and Cartography upgrades stop at tier 15. Corruption can raise a tier 15 chart to tier 16.

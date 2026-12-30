@@ -9,6 +9,7 @@
   ],
   "Atlas and encounters": [
     "The Wormhole Tech Blueprint unlocks gateway access. The Atlas has faction territories, officer turns and a skill tree drawn as a star system.",
+    "The Mobile Gateway ability places one movable gateway in any star system for credits, fuel and supplies. It opens charts up to tier 5 without a colony or blueprint.",
     "[Biome loot](../../data/config/exiledSector/biome_modifiers.csv) adds 100 modifiers across ten regions, including the optional Abyssal Rift from Random Assortment of Things.",
     "Added anomaly-specific rewards and 13 Atlas Catalysts. Officer battles drive Faction Skirmishes. Remnant Nexuses and Domain motherships guard biome pockets.",
     "Excavation Sites hide vaults, Anomalous Debris conceals fleets and Spatial Breaches grow and collapse. Each can also appear in the regular sector through an opt-in setting.",

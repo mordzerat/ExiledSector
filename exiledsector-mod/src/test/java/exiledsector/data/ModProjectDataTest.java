@@ -5,6 +5,7 @@ import exiledsector.ProjectFiles;
 import exiledsector.compat.GraphicsLibCompat;
 import exiledsector.i18n.LocaleChain;
 import exiledsector.i18n.RealCatalogue;
+import org.json.JSONException;
 import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
 import org.w3c.dom.Element;
@@ -175,9 +176,21 @@ class ModProjectDataTest {
         return DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(ProjectFiles.gameFile(path).toFile()).getDocumentElement();
     }
 
+    /*
+     * @sps mod-project.manifest-version
+     * @what Read the game manifest version for comparison with the Maven parent.
+     * @params none
+     * @returns Dotted version including the patch label and any release candidate suffix.
+     * @sideEffects Reads mod_info.json from the project root.
+     * @throws Exception - The manifest cannot be read or its version is incomplete or malformed.
+     */
     private static String modInfoVersion() throws Exception {
         JSONObject version = ProjectFiles.readJson(ProjectFiles.gameFile("mod_info.json")).getJSONObject("version");
-        return version.getInt("major") + "." + version.getInt("minor") + "." + version.getInt("patch");
+        String patch = version.get("patch").toString();
+        if (!patch.matches("[0-9]+(?:-RC[0-9]+)?")) {
+            throw new JSONException("Invalid patch version " + patch);
+        }
+        return version.getInt("major") + "." + version.getInt("minor") + "." + patch;
     }
 
     private static List<String> modules(Element parentPom) {

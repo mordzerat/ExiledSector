@@ -1,12 +1,12 @@
 {
-    "masterVersionFile":"https://raw.githubusercontent.com/ExiledPortals/ExiledSector/main/ExiledSector.version",
+    "masterVersionFile":"https://raw.githubusercontent.com/mordzerat/ExiledSector/main/ExiledSector.version",
     "modName":"Exiled Sector",
     "modVersion":
     {
         "major":0,
         "minor":15,
-        "patch":7
+        "patch":"8-RC0"
     },
-    "directDownloadURL":"https://github.com/ExiledPortals/ExiledSector/releases/latest/download/ExiledSector.zip",
-    "changelogURL":"https://raw.githubusercontent.com/ExiledPortals/ExiledSector/main/CHANGELOG.md"
+    "directDownloadURL":"https://github.com/mordzerat/ExiledSector/releases/download/0.15.8-RC0/ExiledSector.zip",
+    "changelogURL":"https://raw.githubusercontent.com/mordzerat/ExiledSector/main/CHANGELOG.md"
 }

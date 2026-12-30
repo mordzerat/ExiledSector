@@ -53,6 +53,14 @@ class ChartLootTest {
         return ChartGenContext.of(List.of(new AppliedEffect(effect, value)));
     }
 
+    /*
+     * @sps chart-loot-test.random-drops-added
+     * @what Inspect random loot registrations separately from value-based drops.
+     * @params holder - Mockito entity whose addDropRandom calls are under test.
+     * @pre The holder must be a mock or spy.
+     * @sideEffects Verifies matching invocations in Mockito and captures their arguments.
+     * @returns The random drop arguments in invocation order, including an empty list when there were no calls.
+     */
     private static List<DropData> randomDropsAddedTo(SectorEntityToken holder) {
         ArgumentCaptor<DropData> added = ArgumentCaptor.forClass(DropData.class);
         verify(holder, org.mockito.Mockito.atLeast(0)).addDropRandom(added.capture());

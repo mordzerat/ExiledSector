@@ -124,8 +124,20 @@ class ModFilesDataTest {
         assertEquals(List.of(), violations);
     }
 
+    /*
+     * @sps mod-files.release-version
+     * @what Format the version fields for comparison across the two published manifests.
+     * @params version - Version object from either manifest.
+     * @returns Dotted version with any release candidate suffix intact.
+     * @sideEffects none
+     * @throws JSONException - A required component is missing or malformed.
+     */
     private static String versionString(JSONObject version) throws JSONException {
-        return version.getInt("major") + "." + version.getInt("minor") + "." + version.getInt("patch");
+        String patch = version.get("patch").toString();
+        if (!patch.matches("[0-9]+(?:-RC[0-9]+)?")) {
+            throw new JSONException("Invalid patch version " + patch);
+        }
+        return version.getInt("major") + "." + version.getInt("minor") + "." + patch;
     }
 
     private static Set<String> currentLines() throws IOException, JSONException {

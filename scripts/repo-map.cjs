@@ -5,7 +5,7 @@ const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
 
 const { projectFiles, syncGuides } = require('./guides.cjs');
-const { findSymbol } = require('./find-symbol.cjs');
+const { findSymbol, findContract } = require('./find-symbol.cjs');
 
 const root = path.resolve(__dirname, '..');
 const maxBuffer = 128 * 1024 * 1024;
@@ -208,12 +208,14 @@ if (require.main === module) {
     } else if (args.length === 2 && args[0] === '--find' && args[1].trim()) {
       const results = findSymbol(args[1], localIndex(true), projectFiles());
       console.log(results.join('\n') || 'No matching file or declaration.');
+    } else if (args.length === 2 && args[0] === '--sps' && args[1].trim()) {
+      console.log(findContract(args[1], localIndex(true)));
     } else if (args.length === 1 && args[0] === '--json') {
       console.log(JSON.stringify(inventory()));
     } else if (args[0] === '--changed' && args.length <= 2) {
       console.log(JSON.stringify(inventory(root, args[1] ?? 'HEAD').filter(entry => entry.changed)));
     } else {
-      throw new Error('Usage: node scripts/repo-map.cjs [--find TERM | --check | --json | --changed [base]]');
+      throw new Error('Usage: node scripts/repo-map.cjs [--find TERM | --sps ID_OR_SYMBOL_OR_FILE:LINE | --check | --json | --changed [base]]');
     }
   } catch (error) {
     console.error(error.message);

@@ -19,7 +19,7 @@
 
 - Check `git status -sb` and `git worktree list`. Leave other contributors' changes intact. Use focused subagents where available, assign separate paths and ask for short findings.
 - Find a symbol, file or matching test with `node scripts/repo-map.cjs --find ShipTrees.allocate` (ten results maximum). For broader navigation use the [map](REPO_MAP.md) or [roadmap](docs/plans/roadmap.md). Read only relevant sections and linked files. Avoid loading whole inventories, logs or plan directories.
-- See [CLAUDE.md](CLAUDE.md) for build, layout, testing and content conventions. [SPS_STANDARD.md](SPS_STANDARD.md) is mandatory for all contributors and tools. Review existing contracts first and document new or changed callables in the same patch.
+- See [CLAUDE.md](CLAUDE.md) for build, layout, testing and content conventions. [SPS_STANDARD.md](SPS_STANDARD.md) is mandatory for all contributors and tools. Read a contract with `node scripts/repo-map.cjs --sps <symbol-or-id>`. Check the source and document new or changed callables in the same patch.
 
 ## Generate and verify
 

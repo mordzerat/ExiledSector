@@ -3,10 +3,10 @@
 <p align="center"><i>Still sane, exile?</i></p>
 
 <p align="center">
-<a href="https://trilink.wispborne.com/open.html?mod=%7B%22url%22%3A%22https%3A%2F%2Fraw.githubusercontent.com%2FExiledPortals%2FExiledSector%2Fmain%2FExiledSector.version%22%2C%22id%22%3A%22exiledSector%22%2C%22version%22%3A%220.1.0%22%7D&dep=%7B%22url%22%3A%22https%3A%2F%2Fraw.githubusercontent.com%2FLazyWizard%2Flazylib%2Fmaster%2Fmod%2Flazylib.version%22%2C%22id%22%3A%22lw_lazylib%22%2C%22version%22%3A%223.0.0%22%7D&dep=%7B%22url%22%3A%22https%3A%2F%2Fraw.githubusercontent.com%2FMagicLibStarsector%2FMagicLib%2Fmaster%2Fmagiclib.version%22%2C%22id%22%3A%22MagicLib%22%2C%22version%22%3A%221.5.6%22%7D&dep=%7B%22url%22%3A%22https%3A%2F%2Fraw.githubusercontent.com%2FLukas22041%2FLunaLib%2Fmain%2FLunaLib.version%22%2C%22id%22%3A%22lunalib%22%2C%22version%22%3A%222.0.5%22%7D"><img src="https://trilink.wispborne.com/badges/install-badge.svg" alt="Install with TriOS"></a>
+<a href="https://trilink.wispborne.com/open.html?mod=%7B%22url%22%3A%22https%3A%2F%2Fraw.githubusercontent.com%2Fmordzerat%2FExiledSector%2Fmain%2FExiledSector.version%22%2C%22id%22%3A%22exiledSector%22%2C%22version%22%3A%220.1.0%22%7D&dep=%7B%22url%22%3A%22https%3A%2F%2Fraw.githubusercontent.com%2FLazyWizard%2Flazylib%2Fmaster%2Fmod%2Flazylib.version%22%2C%22id%22%3A%22lw_lazylib%22%2C%22version%22%3A%223.0.0%22%7D&dep=%7B%22url%22%3A%22https%3A%2F%2Fraw.githubusercontent.com%2FMagicLibStarsector%2FMagicLib%2Fmaster%2Fmagiclib.version%22%2C%22id%22%3A%22MagicLib%22%2C%22version%22%3A%221.5.6%22%7D&dep=%7B%22url%22%3A%22https%3A%2F%2Fraw.githubusercontent.com%2FLukas22041%2FLunaLib%2Fmain%2FLunaLib.version%22%2C%22id%22%3A%22lunalib%22%2C%22version%22%3A%222.0.5%22%7D"><img src="https://trilink.wispborne.com/badges/install-badge.svg" alt="Install with TriOS"></a>
 </p>
 
-<p align="center"><b><a href="https://github.com/ExiledPortals/ExiledSector/releases/latest/download/ExiledSector.zip">Manual download</a></b> | <a href="https://github.com/ExiledPortals/ExiledSector">Source & Changelog (GitHub)</a></p>
+<p align="center"><b><a href="https://github.com/mordzerat/ExiledSector/releases/download/0.15.8-RC0/ExiledSector.zip">Manual download</a></b> | <a href="https://github.com/mordzerat/ExiledSector">Source & Changelog (GitHub)</a></p>
 
 [Roadmap](docs/plans/roadmap.md) · [Mechanics guide](docs/docs.md) · [Repository map](REPO_MAP.md) · [Contributing](AGENTS.md)
 
@@ -124,9 +124,9 @@ Loot drops where you'd expect: research stations, orbital labs, derelicts and th
 
 Star Charts take you to systems outside the sector, cut off from hyperspace and full of fleets that weren't expecting visitors. Charts drop at tiers 1 through 15. Corrupting a tier 15 chart can take it to tier 16.
 
-To open one you need a Wormhole Gateway, a colony structure for when you've run out of normal places to get your crew killed. 
+Use the Mobile Gateway ability to place a gateway beside your fleet in a star system. Visit it to open tier 1–5 charts without a colony or blueprint. For higher tiers, build a Wormhole Gateway at your colony or use the Outer Reach Atlas ability with No Colony Requirement enabled.
 
-The gateway opens the Outer Reach Atlas, a map of the systems past the edge of the sector. That's where you craft charts and choose which system each one leads to.
+Both gateways open the Outer Reach Atlas, a map of the systems past the edge of the sector. That's where you craft charts and choose which system each one leads to.
 
 If you don't want to build a colony, turn on No Colony Requirement in LunaLib settings and you can open the atlas from anywhere.
 
@@ -206,6 +206,17 @@ Optional:
 
 - Console Commands: adds a bunch of different useful commands.
 - A healthy disregard for vanilla balance.
+
+## Recommended mods
+
+These performance upgrades are optional.
+
+| Mod | What it does |
+| --- | --- |
+| [xCORE](https://github.com/mordzerat/xCORE) | Spreads ship and fighter AI and automatic weapon targeting across CPU cores for smoother large battles. |
+| [Mikohime](https://github.com/GaiusCassiusL/Starsector_Mikohime-Unofficial-Java28-Configurator) | Runs Starsector on Java 28 with tuned settings. |
+| [Fast Rendering (FR)](https://github.com/cyrrp/starsector-render) | Speeds up rendering, which xCORE leaves unchanged. |
+| [VRAM Optimizer](https://github.com/DeCEll-1/VramOptimizer) | Reduces graphics memory use, especially with many mods installed. |
 
 ## Compatibility
 
@@ -314,7 +325,7 @@ If you'd rather skip all of this, you can reveal hidden nodes or turn off each k
 <details>
 <summary><b>When do Hull Upgrades and Star Charts start?</b></summary>
 
-Both are meant for the late game. Refit Schematics and unique hull items start dropping at level 15. Star Charts need a Wormhole Gateway, which you unlock by finding its blueprint in Limbo, or through research if you have Vaults of Knowledge.
+Refit Schematics and unique hull items start dropping at level 15. You start with the Mobile Gateway ability for tier 1–5 Star Charts. For higher tiers, find the Wormhole Tech Blueprint in Limbo. With Vaults of Knowledge, upgrade your colony gateway to a Gateway Array for tiers 6–10 or a Gateway Nexus for all tiers.
 
 </details>
 
@@ -349,7 +360,7 @@ Battles outside charts drop charts up to tier 6, based on the strongest NPC ship
 <details>
 <summary><b>Can I update mid-run?</b></summary>
 
-Every GitHub release says "Save compatible." or "Not save compatible." When you update, LunaLib keeps your old values for any settings I've rebalanced, so reset the Exiled Sector settings to default in LunaLib to get the new ones. If you're not sure, load your save, have a look around and quit without saving.
+Check the [release notes](https://github.com/mordzerat/ExiledSector/releases) for save compatibility and back up your campaign before updating. When you update, LunaLib keeps your old values for any settings I've rebalanced, so reset the Exiled Sector settings to default in LunaLib to get the new ones. If you're not sure, load your save, have a look around and quit without saving.
 
 </details>
 
