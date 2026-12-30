@@ -8,6 +8,8 @@
 
 <p align="center"><b><a href="https://github.com/ExiledPortals/ExiledSector/releases/latest/download/ExiledSector.zip">Manual download</a></b> | <a href="https://github.com/ExiledPortals/ExiledSector">Source & Changelog (GitHub)</a></p>
 
+[Roadmap](docs/plans/roadmap.md) · [Mechanics guide](docs/docs.md) · [Repository map](REPO_MAP.md) · [Contributing](AGENTS.md)
+
 ## Features
 
 Exiled Sector adds three things: a skill tree for every ship, hull upgrades (basically equipment for ships), and an Atlas of the Outer Reaches: a procedurally generated endgame area full of anomalies and loot to explore. 
@@ -17,7 +19,7 @@ Each of them can be disabled in LunaLib settings if they're not to your taste.
 <details>
 <summary><h3>The skill tree</h3></summary>
 
-Every ship in your fleet gets its own skill tree: over 400 nodes of questionable engineering decisions. 
+Every ship in your fleet gets its own skill tree. There are 950 nodes across the full tree, including optional faction volumes.
 
 You can spend ship OP on nodes, or you can level your ships up in combat. Each ship level grants you one point to spend on the tree. 
 
@@ -120,7 +122,7 @@ Loot drops where you'd expect: research stations, orbital labs, derelicts and th
 <details>
 <summary><h3>Star charts</h3></summary>
 
-Star Charts take you to systems outside the sector, cut off from hyperspace and full of fleets that weren't expecting visitors. There are 15 tiers and each one is worse than the last.
+Star Charts take you to systems outside the sector, cut off from hyperspace and full of fleets that weren't expecting visitors. Charts drop at tiers 1 through 15. Corrupting a tier 15 chart can take it to tier 16.
 
 To open one you need a Wormhole Gateway, a colony structure for when you've run out of normal places to get your crew killed. 
 
@@ -135,7 +137,7 @@ If you don't want to build a colony, turn on No Colony Requirement in LunaLib se
 
 </details>
 
-Each atlas system has a faction and a biome, and can have any of 20 anomalies that change what you'll find there. Atlas Catalysts only drop inside charts; turn them on and they add their anomalies to each chart you open. 
+Each atlas system has a faction and a biome. There are 22 anomaly types, including four that require other mods. Which ones you can encounter depends on the system and the mods you have installed. Atlas Catalysts only drop inside charts; turn them on and they add their anomalies to each chart you open.
 
 Charts roll modifiers too, and the same nanoswarms work on them. The modifiers make fleets bigger and bosses nastier, and the rewards better. You asked for this (I think? Maybe it was me that asked for this).
 
@@ -195,7 +197,7 @@ Beat an officer and they drop everything they carry, lose a rank and lose their 
 
 ## Requirements
 
-- Starsector 0.98.5a (0.98a-RC8 also works)
+- Starsector 0.98.5a-RC10
 - [LazyLib](https://fractalsoftworks.com/forum/index.php?topic=5444.0)
 - [MagicLib](https://fractalsoftworks.com/forum/index.php?topic=25868.0)
 - [LunaLib](https://fractalsoftworks.com/forum/index.php?topic=25658.0)
@@ -390,7 +392,7 @@ This mod is in development.
 
 It is my first mod and my first foray into OpenGL/game development, and is by no means feature complete or bug free.
 
-AI usage: I am a Java software engineer working in the regulatory sector where AI use is heavily restricted at this stage. I started this project as a way to educate myself on the capabilities of LLMs for clean, maintainable code, so that when people asked my opinion I can give an educated one. I still think giving inexperienced devs access to an LLM is like giving an 8 year old a powerdrill. Claude's Opus 5.5 was used for this project.
+This project began as an experiment in using language models to write clean, maintainable Java.
 
 The art in the mod comes from starsector-core, royalty-free sources and other mods whose authors kindly gave permission (see Credits).
 

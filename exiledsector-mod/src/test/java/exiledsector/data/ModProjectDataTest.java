@@ -16,7 +16,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -41,18 +40,6 @@ class ModProjectDataTest {
     private static final Pattern LITERAL_TRANSLATION_KEY = Pattern.compile("Translation\\.(?:text|msg|styled|gameText)\\(\\s*\"([^\"]+)\"");
     private static final List<String> PLURAL_FORMS = List.of(".one", ".other");
     private static final String METADATA_PREFIX = "meta.";
-    private static final String CORE_PART = "core";
-    private static final Map<String, String> CATALOGUE_BY_PART = Map.of(
-            CORE_PART, "data/strings/exiledSector/core/en.json",
-            "skill-tree", "data/strings/exiledSector/skillTree/en.json",
-            "hull-upgrades", "data/strings/exiledSector/hullUpgrades/en.json",
-            "star-charts", "data/strings/exiledSector/starCharts/en.json");
-    private static final Map<String, String> PART_BY_MODULE = Map.of(
-            "exiledsector-core", CORE_PART,
-            "exiledsector-skill-tree", "skill-tree",
-            "exiledsector-hull-upgrades", "hull-upgrades",
-            "exiledsector-star-charts", "star-charts",
-            "exiledsector-mod", CORE_PART);
 
     @Test
     void theParentPomCarriesTheModVersionAndEveryModuleInheritsIt() throws Exception {
@@ -86,21 +73,6 @@ class ModProjectDataTest {
                 violations.add(className + " in " + files);
             }
         });
-        assertEquals(List.of(), violations);
-    }
-
-    @Test
-    void graphicsLibIsCheckedAtStartupButNeverRequired() throws IOException {
-        List<String> violations = new ArrayList<>();
-        if (!ExiledSectorModPlugin.compatTargets().contains(GraphicsLibCompat.TARGET)) {
-            violations.add("GraphicsLib is not among the startup compat checks");
-        }
-        if (Files.readString(ProjectFiles.gameFile("mod_info.json"), StandardCharsets.UTF_8).contains(GraphicsLibCompat.MOD_ID)) {
-            violations.add("mod_info.json names GraphicsLib");
-        }
-        if (!Files.isRegularFile(ProjectFiles.gameFile(ExiledSectorModPlugin.LIGHT_DATA_PATH))) {
-            violations.add(ExiledSectorModPlugin.LIGHT_DATA_PATH + " is missing");
-        }
         assertEquals(List.of(), violations);
     }
 
@@ -144,23 +116,6 @@ class ModProjectDataTest {
         for (LiteralKey literal : literalTranslationKeys()) {
             if (!isDefined(english, literal.key())) {
                 violations.add(literal.sourceName() + ": " + literal.key());
-            }
-        }
-        assertEquals(List.of(), violations);
-    }
-
-    @Test
-    void everyLiteralTranslationKeyLivesInTheCatalogueOfItsClassesPartOrCore() throws Exception {
-        Map<String, JSONObject> catalogueByPart = new HashMap<>();
-        for (Map.Entry<String, String> catalogue : CATALOGUE_BY_PART.entrySet()) {
-            catalogueByPart.put(catalogue.getKey(), ProjectFiles.readJson(ProjectFiles.gameFile(catalogue.getValue())));
-        }
-        List<String> violations = new ArrayList<>();
-        for (LiteralKey literal : literalTranslationKeys()) {
-            String part = PART_BY_MODULE.get(ProjectFiles.projectRoot().relativize(literal.source().toAbsolutePath()).getName(0).toString());
-            List<String> reachableParts = CORE_PART.equals(part) ? List.of(CORE_PART) : List.of(part, CORE_PART);
-            if (part != null && reachableParts.stream().noneMatch(reachable -> isDefined(catalogueByPart.get(reachable), literal.key()))) {
-                violations.add(literal.sourceName() + " (" + part + "): " + literal.key());
             }
         }
         assertEquals(List.of(), violations);

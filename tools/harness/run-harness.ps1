@@ -3,7 +3,7 @@ param(
     [string]$Save,
     [string]$Resolution = "1920x1080",
     [int]$TimeoutSeconds = 600,
-    [string]$GameDir = "E:\Dev\Starsector Installs\Starsector",
+    [string]$GameDir = $env:STARSECTOR_HOME,
     [string]$Group,
     [string]$Case,
     [string]$Tag,
@@ -15,6 +15,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+$GameDir = & "$PSScriptRoot\..\game-dir.ps1" -GameDir $GameDir
 if ($Record) { . (Join-Path $PSScriptRoot "recording.ps1") }
 
 $maxWidth = 1920
